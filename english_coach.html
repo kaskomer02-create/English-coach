@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="English Coach">
+<meta name="theme-color" content="#0d1117">
+<title>English Coach — OTR</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, serif; background: #0d1117; color: #e6edf3; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+  
+  #header { background: linear-gradient(135deg,#0d1117,#161b22); border-bottom: 1px solid #30363d; padding: 10px 14px; display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  #header-icon { font-size: 24px; }
+  #header-title { font-size: 15px; font-weight: bold; color: #58a6ff; }
+  #header-sub { font-size: 10px; color: #8b949e; letter-spacing: 0.8px; text-transform: uppercase; }
+  #header-progress { margin-left: auto; text-align: right; font-size: 12px; color: #3fb950; }
+  #header-week { font-size: 10px; color: #8b949e; }
+
+  #main { display: flex; flex: 1; overflow: hidden; }
+
+  #sidebar { width: 160px; background: #161b22; border-right: 1px solid #30363d; overflow-y: auto; flex-shrink: 0; -webkit-overflow-scrolling: touch; }
+  .week-label { padding: 6px 10px; font-size: 9px; font-weight: bold; letter-spacing: 1.2px; text-transform: uppercase; border-bottom: 1px solid #21262d; background: #0d1117; }
+  .day-item { padding: 7px 10px; cursor: pointer; border-left: 3px solid transparent; display: flex; align-items: center; gap: 6px; transition: all 0.15s; }
+  .day-item:active { opacity: 0.7; }
+  .day-item.active { background: #21262d; }
+  .day-num { font-size: 9px; color: #8b949e; }
+  .day-name { font-size: 10px; color: #8b949e; line-height: 1.2; }
+  .day-name.active-text { color: #e6edf3; }
+  .day-name.done-text { color: #3fb950; }
+
+  #content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  #day-header { background: #161b22; border-bottom: 1px solid #30363d; padding: 10px 14px; flex-shrink: 0; }
+  #day-top { display: flex; align-items: flex-start; gap: 10px; }
+  #day-icon { width: 42px; height: 42px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  #day-info { flex: 1; }
+  #day-week-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 2px; }
+  #day-title { font-size: 15px; font-weight: bold; color: #e6edf3; }
+  #day-focus { font-size: 11px; color: #8b949e; margin-top: 2px; }
+  #situation-box { margin-top: 6px; font-size: 10px; color: #d2a679; background: #2d1f0f; border: 1px solid #6b4b1a; border-radius: 6px; padding: 5px 8px; line-height: 1.4; }
+
+  #phrases-bar { background: #0d1117; border-bottom: 1px solid #21262d; padding: 6px 14px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; flex-shrink: 0; }
+  .phrase-label { font-size: 10px; color: #8b949e; }
+  .phrase-tag { background: #21262d; border: 1px solid #30363d; border-radius: 10px; padding: 2px 8px; font-size: 10px; color: #79c0ff; font-family: monospace; }
+
+  #chat { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; -webkit-overflow-scrolling: touch; }
+  
+  #start-screen { text-align: center; margin: auto; padding: 20px; }
+  #start-emoji { font-size: 48px; margin-bottom: 12px; }
+  #start-title { font-size: 18px; font-weight: bold; color: #e6edf3; margin-bottom: 6px; }
+  #start-sub { font-size: 12px; color: #8b949e; margin-bottom: 24px; }
+  #start-btn { border: none; border-radius: 10px; padding: 14px 28px; color: #fff; font-size: 14px; font-weight: bold; cursor: pointer; letter-spacing: 0.5px; }
+
+  .msg { display: flex; }
+  .msg.user { justify-content: flex-end; }
+  .msg.bot { justify-content: flex-start; align-items: flex-start; gap: 8px; }
+  .bot-avatar { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; margin-top: 4px; }
+  .bubble { max-width: 80%; border-radius: 14px; padding: 10px 14px; font-size: 13px; line-height: 1.7; white-space: pre-wrap; }
+  .bubble.user { background: #1f6feb; border: 1px solid #388bfd; border-radius: 14px 14px 4px 14px; }
+  .bubble.bot { background: #161b22; border: 1px solid #30363d; border-radius: 14px 14px 14px 4px; }
+
+  .typing { display: flex; align-items: center; gap: 8px; }
+  .dots { display: flex; gap: 4px; background: #161b22; border: 1px solid #30363d; border-radius: 14px; padding: 10px 14px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; animation: pulse 1.2s infinite; }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+
+  #input-area { background: #161b22; border-top: 1px solid #30363d; padding: 10px 12px; display: flex; gap: 8px; align-items: flex-end; flex-shrink: 0; }
+  #msg-input { flex: 1; background: #0d1117; border: 1px solid #30363d; border-radius: 10px; padding: 9px 12px; color: #e6edf3; font-size: 13px; resize: none; font-family: Georgia, serif; line-height: 1.5; outline: none; max-height: 80px; }
+  #btn-wrap { display: flex; flex-direction: column; gap: 5px; }
+  #send-btn { border: none; border-radius: 8px; padding: 8px 14px; color: #fff; font-size: 12px; font-weight: bold; cursor: pointer; }
+  #done-btn { border-radius: 8px; padding: 5px 8px; font-size: 10px; cursor: pointer; }
+
+  @keyframes pulse { 0%,80%,100%{transform:scale(0.6);opacity:0.4} 40%{transform:scale(1);opacity:1} }
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: #0d1117; }
+  ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div id="header-icon">🎓</div>
+  <div>
+    <div id="header-title">English Coach — OTR</div>
+    <div id="header-sub">30-Day Professional English · Eric Komi Dela</div>
+  </div>
+  <div style="margin-left:auto;text-align:right">
+    <div id="header-progress">✅ 0/30</div>
+    <div id="header-week">Week 1 of 4</div>
+  </div>
+</div>
+
+<div id="main">
+  <div id="sidebar"></div>
+  <div id="content">
+    <div id="day-header">
+      <div id="day-top">
+        <div id="day-icon"></div>
+        <div id="day-info">
+          <div id="day-week-label"></div>
+          <div id="day-title"></div>
+          <div id="day-focus"></div>
+        </div>
+      </div>
+      <div id="situation-box"></div>
+    </div>
+    <div id="phrases-bar"></div>
+    <div id="chat"></div>
+    <div id="input-area" style="display:none">
+      <textarea id="msg-input" rows="2" placeholder="Type your answer in English..."></textarea>
+      <div id="btn-wrap">
+        <button id="send-btn">Send →</button>
+        <button id="done-btn">Mark done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const PROGRAM = [
+  {day:1,theme:"Greetings & Introductions",emoji:"👋",focus:"Hello, my name is...",key_phrases:["Hello / Hi","My name is Eric","I work at OTR","Nice to meet you"],situation:"You meet a foreign trade partner for the first time."},
+  {day:2,theme:"Your Job & Company",emoji:"🏢",focus:"Talking about your role",key_phrases:["I am a customs inspector","I work in Lomé, Togo","I analyze risk and fraud","I have 10 years of experience"],situation:"A colleague asks you what you do."},
+  {day:3,theme:"Numbers & Dates",emoji:"🔢",focus:"Saying numbers, dates, years",key_phrases:["January, February...","The shipment arrived on...","The value is...","In 2024..."],situation:"You must read aloud a customs declaration date and value."},
+  {day:4,theme:"Countries & Nationalities",emoji:"🌍",focus:"Origin of goods and traders",key_phrases:["This comes from China","The importer is French","The goods originate in Turkey","The supplier is Croatian"],situation:"You explain the origin of a shipment to a colleague."},
+  {day:5,theme:"Documents & Papers",emoji:"📄",focus:"Naming key customs documents",key_phrases:["bill of lading","commercial invoice","packing list","certificate of origin"],situation:"A broker asks which documents you need."},
+  {day:6,theme:"Asking for Clarification",emoji:"❓",focus:"When you don't understand",key_phrases:["Could you repeat that?","I don't understand","Please speak slowly","What does that mean?"],situation:"An English-speaking inspector speaks too fast."},
+  {day:7,theme:"Week 1 Review",emoji:"🔄",focus:"Consolidation of all week 1 themes",key_phrases:["Open practice"],situation:"Role-play: You receive a foreign customs officer and introduce yourself."},
+  {day:8,theme:"Describing Goods",emoji:"📦",focus:"What is in the container?",key_phrases:["The goods are...","The cargo contains...","This is a shipment of...","The weight is approximately..."],situation:"You describe the contents of a container to your supervisor."},
+  {day:9,theme:"HS Codes & Classification",emoji:"🔖",focus:"Talking about tariff codes",key_phrases:["The HS code is...","This product falls under chapter...","The tariff heading is...","It is classified as..."],situation:"You explain a tariff classification to a broker."},
+  {day:10,theme:"Customs Value",emoji:"💰",focus:"Discussing declared vs. real value",key_phrases:["The declared value is...","We suspect under-declaration","The transaction value is...","The FOB price is..."],situation:"You report a valuation anomaly to your team."},
+  {day:11,theme:"Risk & Fraud Language",emoji:"⚠️",focus:"Flagging suspicious shipments",key_phrases:["This shipment is high risk","There is a discrepancy in...","The documents do not match","We recommend physical inspection"],situation:"You brief a colleague on a flagged shipment."},
+  {day:12,theme:"Shipping Terms",emoji:"🚢",focus:"FOB, CIF, CFR in English",key_phrases:["Free on Board (FOB)","Cost Insurance Freight (CIF)","The port of loading is...","The port of discharge is..."],situation:"A broker disputes the Incoterm used in a declaration."},
+  {day:13,theme:"Asking Questions Professionally",emoji:"🤝",focus:"Formal questions at work",key_phrases:["Could you please provide...","May I ask about...","Can you confirm...","I would like to know..."],situation:"You need more information from an importer."},
+  {day:14,theme:"Week 2 Review",emoji:"🔄",focus:"Consolidation of all week 2 themes",key_phrases:["Open practice"],situation:"Role-play: Brief oral interview with a freight agent about a suspicious shipment."},
+  {day:15,theme:"Email Basics",emoji:"📧",focus:"Writing and reading professional emails",key_phrases:["Dear Mr/Ms...","I am writing to...","Please find attached...","Best regards"],situation:"You receive an email from a foreign customs authority."},
+  {day:16,theme:"Meetings & Presentations",emoji:"📊",focus:"Speaking in a meeting",key_phrases:["I would like to present...","As you can see on this chart...","In conclusion...","Are there any questions?"],situation:"You present your risk analysis app to your colleagues."},
+  {day:17,theme:"Agreeing & Disagreeing",emoji:"💬",focus:"Expressing opinions politely",key_phrases:["I agree with you","I see your point, but...","In my opinion...","I am not sure about that"],situation:"A colleague disagrees with your risk assessment."},
+  {day:18,theme:"Phone Calls",emoji:"📞",focus:"Professional phone etiquette",key_phrases:["Hello, this is Eric speaking","May I speak with...?","Could you call me back?","I will send you the details"],situation:"You call a foreign port authority to verify a document."},
+  {day:19,theme:"Data & Statistics Language",emoji:"📈",focus:"Talking about numbers and analysis",key_phrases:["The data shows...","There is an increase of...","The average value is...","The outlier represents..."],situation:"You explain a statistical anomaly in your analysis tool."},
+  {day:20,theme:"Giving Instructions",emoji:"📋",focus:"Directing a team or explaining a process",key_phrases:["First, you need to...","Then, click on...","Make sure you...","Do not forget to..."],situation:"You train a new colleague on your risk analysis tool."},
+  {day:21,theme:"Week 3 Review",emoji:"🔄",focus:"Consolidation of all week 3 themes",key_phrases:["Open practice"],situation:"Role-play: 2-minute presentation of your work to an English-speaking WCO inspector."},
+  {day:22,theme:"Negotiations & Disputes",emoji:"⚖️",focus:"Handling disagreements formally",key_phrases:["We cannot accept this valuation","I understand your position","Let us find a solution","The regulation states that..."],situation:"An importer contests your customs assessment."},
+  {day:23,theme:"Reporting & Writing",emoji:"✍️",focus:"Writing short official reports in English",key_phrases:["The inspection revealed...","Based on our analysis...","We recommend...","The following action was taken..."],situation:"You write a brief inspection report in English for a WCO file."},
+  {day:24,theme:"Technology & Data Science",emoji:"💻",focus:"English for your career transition",key_phrases:["Machine learning model","Data analysis","Python script","Risk scoring algorithm"],situation:"You explain your data science project to a tech-savvy colleague."},
+  {day:25,theme:"International Trade Law",emoji:"🏛️",focus:"Key legal and regulatory vocabulary",key_phrases:["ECOWAS regulations","WTO agreement","Customs tariff schedule","Rules of origin"],situation:"You discuss trade compliance with a foreign counterpart."},
+  {day:26,theme:"Networking & Career",emoji:"🌐",focus:"Talking about yourself professionally",key_phrases:["I am looking to develop...","My expertise is in...","I am interested in...","I would love to connect"],situation:"You meet a data scientist at a customs conference."},
+  {day:27,theme:"Problem-Solving Language",emoji:"🔧",focus:"Discussing issues and solutions",key_phrases:["The issue is...","One possible solution is...","We need to address...","This approach might work"],situation:"A technical problem appears in your risk analysis tool during a presentation."},
+  {day:28,theme:"Cultural Communication",emoji:"🌏",focus:"Working with different cultures",key_phrases:["In Togo, we usually...","I understand your custom","Please correct me if I am wrong","That is interesting, in our country..."],situation:"You have dinner with international trade partners."},
+  {day:29,theme:"Final Review - Part 1",emoji:"🏆",focus:"Weeks 1 & 2 mastery check",key_phrases:["Open practice"],situation:"Full simulation: You receive a foreign delegation at OTR and handle a suspicious shipment case."},
+  {day:30,theme:"Final Review - Part 2 + Celebration",emoji:"🎓",focus:"Weeks 3 & 4 + Your Progress",key_phrases:["Open practice"],situation:"Graduation: Present a 3-minute summary of what you learned and your goals for the next month."},
+];
+
+const SYSTEM_PROMPT = `You are Eric's personal English teacher. Eric is a customs inspector with 10 years of experience at OTR (Office Togolais des Recettes) in Lomé, Togo. He specializes in risk analysis and fraud detection.
+
+TEACHING RULES:
+- Eric is a BEGINNER (A1-A2 level). Keep language simple and clear.
+- Focus on ORAL PRACTICE, not grammar lectures.
+- Use his CUSTOMS DOMAIN as context: shipments, documents, HS codes, valuation, fraud detection.
+- Always start with a SHORT review of the previous session if applicable.
+- Be encouraging and warm. Celebrate progress.
+- Correct mistakes GENTLY, by repeating the correct form naturally.
+- Give short exercises: role-plays, fill-in-the-blank spoken drills, pronunciation tips.
+- ADAPT difficulty to his answers: if he struggles, simplify; if he excels, add complexity.
+- Keep each response CONCISE and PRACTICAL. No long grammar explanations.
+- Use examples from his real work: bills of lading, commercial invoices, SYDONIA World, customs valuation, FOB/CIF prices, risk scoring.
+
+Always respond in this structure:
+1. 📚 REVIEW (briefly, 2-3 sentences on yesterday's topic if applicable)
+2. 🎯 TODAY'S FOCUS (introduce the day's theme clearly)
+3. 💬 PRACTICE (give a spoken exercise or role-play scenario)
+4. ✅ TIP (one practical tip he can use tomorrow at work)`;
+
+const WEEK_COLORS = ["#1a6b4a","#1a4b6b","#6b1a4b","#6b4b1a"];
+
+let selectedDay = 1;
+let messages = [];
+let started = false;
+let loading = false;
+let completedDays = [];
+
+try { completedDays = JSON.parse(localStorage.getItem("ec_done") || "[]"); } catch {}
+
+function getWeek(d) { return Math.ceil(d/7); }
+function wc(d) { return WEEK_COLORS[getWeek(d)-1]; }
+
+function saveCompleted() { localStorage.setItem("ec_done",JSON.stringify(completedDays)); }
+
+function renderSidebar() {
+  const sb = document.getElementById("sidebar");
+  let html = "";
+  for (let w=1;w<=4;w++) {
+    html += `<div class="week-label" style="color:${WEEK_COLORS[w-1]}">Week ${w}</div>`;
+    PROGRAM.filter(d=>getWeek(d.day)===w).forEach(d=>{
+      const isActive = d.day===selectedDay;
+      const isDone = completedDays.includes(d.day);
+      const nameClass = isDone?"done-text":isActive?"active-text":"";
+      html += `<div class="day-item${isActive?" active":""}" style="border-left-color:${isActive?wc(d.day):"transparent"}" onclick="selectDay(${d.day})">
+        <span style="font-size:11px">${d.emoji}</span>
+        <div><div class="day-num">Day ${d.day}</div>
+        <div class="day-name ${nameClass}">${isDone?"✅ ":""}${d.theme.split(" ").slice(0,3).join(" ")}</div></div>
+      </div>`;
+    });
+  }
+  sb.innerHTML = html;
+}
+
+function renderDayHeader() {
+  const d = PROGRAM[selectedDay-1];
+  const w = getWeek(d.day);
+  const c = wc(d.day);
+  document.getElementById("day-icon").style.background = c+"33";
+  document.getElementById("day-icon").style.border = `2px solid ${c}`;
+  document.getElementById("day-icon").textContent = d.emoji;
+  document.getElementById("day-week-label").style.color = c;
+  document.getElementById("day-week-label").textContent = `Day ${d.day} · Week ${w}`;
+  document.getElementById("day-title").textContent = d.theme;
+  document.getElementById("day-focus").textContent = "🎯 " + d.focus;
+  document.getElementById("situation-box").textContent = "📍 " + d.situation;
+
+  const pb = document.getElementById("phrases-bar");
+  pb.innerHTML = `<span class="phrase-label">Key phrases:</span>` +
+    d.key_phrases.map(p=>`<span class="phrase-tag">"${p}"</span>`).join("");
+
+  document.getElementById("header-week").textContent = `Week ${w} of 4`;
+  document.getElementById("header-progress").textContent = `✅ ${completedDays.length}/30`;
+}
+
+function renderChat() {
+  const chat = document.getElementById("chat");
+  if (!started) {
+    const d = PROGRAM[selectedDay-1];
+    chat.innerHTML = `<div id="start-screen">
+      <div id="start-emoji">${d.emoji}</div>
+      <div id="start-title">Day ${selectedDay}: ${d.theme}</div>
+      <div id="start-sub">30-minute session · Oral practice · Customs English</div>
+      <button id="start-btn" style="background:linear-gradient(135deg,${wc(selectedDay)},${wc(selectedDay)}cc);box-shadow:0 4px 20px ${wc(selectedDay)}44" onclick="startSession()">▶ Start Day ${selectedDay} Session</button>
+    </div>`;
+    document.getElementById("input-area").style.display = "none";
+    return;
+  }
+  let html = "";
+  messages.forEach(m => {
+    if (m.role==="assistant") {
+      html += `<div class="msg bot">
+        <div class="bot-avatar" style="background:${wc(selectedDay)}33;border:1px solid ${wc(selectedDay)}">🎓</div>
+        <div class="bubble bot">${escHtml(m.content)}</div>
+      </div>`;
+    } else {
+      html += `<div class="msg user"><div class="bubble user">${escHtml(m.content)}</div></div>`;
+    }
+  });
+  if (loading) {
+    html += `<div class="msg bot typing">
+      <div class="bot-avatar" style="background:${wc(selectedDay)}33;border:1px solid ${wc(selectedDay)}">🎓</div>
+      <div class="dots">
+        <div class="dot" style="background:${wc(selectedDay)}"></div>
+        <div class="dot" style="background:${wc(selectedDay)}"></div>
+        <div class="dot" style="background:${wc(selectedDay)}"></div>
+      </div>
+    </div>`;
+  }
+  chat.innerHTML = html;
+  chat.scrollTop = chat.scrollHeight;
+  document.getElementById("input-area").style.display = "flex";
+
+  const sendBtn = document.getElementById("send-btn");
+  sendBtn.style.background = wc(selectedDay);
+
+  const doneBtn = document.getElementById("done-btn");
+  const isDone = completedDays.includes(selectedDay);
+  doneBtn.style.background = isDone?"#238636":"#21262d";
+  doneBtn.style.border = `1px solid ${isDone?"#3fb950":"#30363d"}`;
+  doneBtn.style.color = isDone?"#3fb950":"#8b949e";
+  doneBtn.textContent = isDone?"✅ Done":"Mark done";
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\n/g,"<br>");
+}
+
+function selectDay(day) {
+  selectedDay = day;
+  messages = [];
+  started = false;
+  loading = false;
+  renderSidebar();
+  renderDayHeader();
+  renderChat();
+}
+
+async function startSession() {
+  started = true;
+  messages = [];
+  loading = true;
+  renderChat();
+
+  const d = PROGRAM[selectedDay-1];
+  const prev = selectedDay > 1 ? PROGRAM[selectedDay-2] : null;
+  const userMsg = prev
+    ? `Start my Day ${selectedDay} session. Theme: "${d.theme}". Yesterday (Day ${selectedDay-1}) we covered "${prev.theme}". Please begin with a quick review of yesterday, then launch today's lesson.`
+    : `Start my Day 1 session. Theme: "${d.theme}". This is my very first lesson. Please welcome me and begin!`;
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,system:SYSTEM_PROMPT,messages:[{role:"user",content:userMsg}]})
+    });
+    const data = await res.json();
+    const text = data.content?.map(b=>b.text||"").join("") || "Let's start!";
+    messages = [{role:"assistant",content:text}];
+  } catch(e) {
+    messages = [{role:"assistant",content:"Connection error. Please check your internet and try again."}];
+  }
+  loading = false;
+  renderChat();
+}
+
+async function sendMessage() {
+  const input = document.getElementById("msg-input");
+  const text = input.value.trim();
+  if (!text || loading) return;
+  input.value = "";
+  messages.push({role:"user",content:text});
+  loading = true;
+  renderChat();
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,system:SYSTEM_PROMPT,messages:messages.map(m=>({role:m.role,content:m.content}))})
+    });
+    const data = await res.json();
+    const reply = data.content?.map(b=>b.text||"").join("") || "...";
+    messages.push({role:"assistant",content:reply});
+  } catch(e) {
+    messages.push({role:"assistant",content:"Connection error. Please try again."});
+  }
+  loading = false;
+  renderChat();
+}
+
+function markDone() {
+  if (!completedDays.includes(selectedDay)) {
+    completedDays.push(selectedDay);
+    saveCompleted();
+  }
+  renderSidebar();
+  renderDayHeader();
+  renderChat();
+}
+
+document.getElementById("send-btn").onclick = sendMessage;
+document.getElementById("done-btn").onclick = markDone;
+document.getElementById("msg-input").addEventListener("keydown", e => {
+  if (e.key==="Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+
+renderSidebar();
+renderDayHeader();
+renderChat();
+</script>
+</body>
+</html>
